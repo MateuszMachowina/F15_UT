@@ -15,6 +15,44 @@ function squadCardScale(rect) {
   return Math.min(SQUAD_CARD_SCALE, (rect.height * SQUAD_CARD_FIT) / 353);
 }
 
+// SQD-01: keep cards from overlapping. Cards are grouped into rows (levels) by
+// their vertical position; if a row overlaps the row(s) below it, the whole row
+// is raised so the vertical gap between cards is at least 10% of the card height.
+const SQUAD_CARD_W = 243;
+const SQUAD_CARD_H = 353;
+const SQUAD_ROW_GAP = 0.10;
+function squadResolveOverlaps(centers, rect, scale, minCenter) {
+  if (!rect) return;
+  const cardW = SQUAD_CARD_W * scale;
+  const cardH = SQUAD_CARD_H * scale;
+  const gap = cardH * SQUAD_ROW_GAP;
+  // group slots into rows (top to bottom) by vertical proximity
+  const order = centers.map((c, i) => i).sort((a, b) => centers[a].y - centers[b].y);
+  const rows = [];
+  order.forEach(i => {
+    const row = rows[rows.length - 1];
+    if (row && Math.abs(centers[i].y - centers[row[0]].y) < cardH * 0.5) row.push(i);
+    else rows.push([i]);
+  });
+  // bottom-up: raise an upper row until it clears every row below it
+  for (let r = rows.length - 2; r >= 0; r--) {
+    const upper = rows[r];
+    let raise = 0;
+    for (let lr = r + 1; lr < rows.length; lr++) {
+      const lower = rows[lr];
+      upper.forEach(u => {
+        lower.forEach(l => {
+          if (Math.abs(centers[u].x - centers[l].x) < cardW) {
+            const need = (cardH + gap) - (centers[l].y - centers[u].y);
+            if (need > raise) raise = need;
+          }
+        });
+      });
+    }
+    if (raise > 0) upper.forEach(u => { centers[u].y = Math.max(minCenter, centers[u].y - raise); });
+  }
+}
+
 // On short screens the bottom card (GK) may overlap the #nav buttons.
 // Shift the whole pitch band (with its background) up by the overflow,
 // leaving 4 px of controlled overlap.
@@ -51,8 +89,28 @@ const FORMATIONS = {
   '4-4-2': [
     { pos: 'GK', x: 50, y: 100 },
     { pos: 'LB', x: 12, y: 68 }, { pos: 'CB', x: 38, y: 71 }, { pos: 'CB', x: 62, y: 71 }, { pos: 'RB', x: 88, y: 68 },
-    { pos: 'LM', x: 12, y: 37 }, { pos: 'CM', x: 31, y: 43 }, { pos: 'CM', x: 69, y: 43 }, { pos: 'RM', x: 88, y: 37 },
+    { pos: 'LM', x: 12, y: 37 }, { pos: 'CM', x: 34, y: 43 }, { pos: 'CM', x: 66, y: 43 }, { pos: 'RM', x: 88, y: 37 },
     { pos: 'ST', x: 38, y: 6 }, { pos: 'ST', x: 62, y: 6 }
+  ],
+  '4-2-4': [
+    { pos: 'GK', x: 50, y: 100 },
+    { pos: 'LB', x: 12, y: 68 }, { pos: 'CB', x: 38, y: 71 }, { pos: 'CB', x: 62, y: 71 }, { pos: 'RB', x: 88, y: 68 },
+    { pos: 'CM', x: 35, y: 42 }, { pos: 'CM', x: 65, y: 42 },
+    { pos: 'LW', x: 16, y: 18 }, { pos: 'ST', x: 38, y: 6 }, { pos: 'ST', x: 62, y: 6 }, { pos: 'RW', x: 84, y: 18 }
+  ],
+  '4-2-2-2': [
+    { pos: 'GK', x: 50, y: 100 },
+    { pos: 'LB', x: 12, y: 68 }, { pos: 'CB', x: 38, y: 71 }, { pos: 'CB', x: 62, y: 71 }, { pos: 'RB', x: 88, y: 68 },
+    { pos: 'CDM', x: 38, y: 42 }, { pos: 'CDM', x: 62, y: 42 },
+    { pos: 'CAM', x: 20, y: 28 }, { pos: 'CAM', x: 80, y: 28 },
+    { pos: 'ST', x: 38, y: 6 }, { pos: 'ST', x: 62, y: 6 }
+  ],
+  '4-4-1-1': [
+    { pos: 'GK', x: 50, y: 100 },
+    { pos: 'LB', x: 12, y: 68 }, { pos: 'CB', x: 38, y: 71 }, { pos: 'CB', x: 62, y: 71 }, { pos: 'RB', x: 88, y: 68 },
+    { pos: 'LM', x: 12, y: 38 }, { pos: 'CM', x: 34, y: 45 }, { pos: 'CM', x: 66, y: 45 }, { pos: 'RM', x: 88, y: 38 },
+    { pos: 'CF', x: 50, y: 42 },
+    { pos: 'ST', x: 50, y: 0 }
   ],
   '4-3-3': [
     { pos: 'GK', x: 50, y: 100 },
@@ -62,8 +120,8 @@ const FORMATIONS = {
   ],
   '4-5-1': [
     { pos: 'GK', x: 50, y: 100 },
-    { pos: 'LB', x: 10, y: 67 }, { pos: 'CB', x: 35, y: 71 }, { pos: 'CB', x: 65, y: 71 }, { pos: 'RB', x: 90, y: 67 },
-    { pos: 'LM', x: 10, y: 37 }, { pos: 'CAM', x: 28, y: 22 }, { pos: 'CM', x: 50, y: 47.5 }, { pos: 'CAM', x: 72, y: 22 }, { pos: 'RM', x: 90, y: 37 },
+    { pos: 'LB', x: 12, y: 68 }, { pos: 'CB', x: 38, y: 71 }, { pos: 'CB', x: 62, y: 71 }, { pos: 'RB', x: 88, y: 68 },
+    { pos: 'LM', x: 12, y: 37 }, { pos: 'CAM', x: 28, y: 22 }, { pos: 'CM', x: 50, y: 47.5 }, { pos: 'CAM', x: 72, y: 22 }, { pos: 'RM', x: 88, y: 37 },
     { pos: 'ST', x: 50, y: 6 }
   ],
   '3-5-2': [
@@ -94,7 +152,7 @@ const FORMATIONS = {
 };
 
 // Formation picker button order (SQD-01).
-const FORMATION_ORDER = ['4-4-2', '4-1-2-1-2', '4-3-2-1', '4-3-3', '4-5-1', '5-4-1', '5-3-2', '3-5-2', '3-4-1-2'];
+const FORMATION_ORDER = ['4-4-2', '4-2-4', '4-2-2-2', '4-1-2-1-2', '4-3-2-1', '4-3-3', '4-4-1-1', '4-5-1', '5-4-1', '5-3-2', '3-5-2', '3-4-1-2'];
 
 // Formations hidden from the picker — definitions remain in FORMATIONS/FORMATION_LINKS (SQD-01).
 const HIDDEN_FORMATIONS = ['3-4-1-2'];
@@ -178,6 +236,31 @@ const FORMATION_LINKS = {
     [5, 6], [6, 7], [7, 8],
     [5, 9], [6, 9], [7, 10], [8, 10],
     [9, 10]
+  ],
+  '4-2-4': [
+    [0, 1], [0, 2], [0, 3], [0, 4],
+    [1, 2], [2, 3], [3, 4],
+    [1, 5], [2, 5], [3, 6], [4, 6],
+    [5, 6],
+    [5, 7], [6, 10], [5, 8], [6, 9],
+    [7, 8], [8, 9], [9, 10]
+  ],
+  '4-2-2-2': [
+    [0, 1], [0, 2], [0, 3], [0, 4],
+    [1, 2], [2, 3], [3, 4],
+    [1, 5], [2, 5], [3, 6], [4, 6],
+    [5, 6],
+    [5, 7], [6, 8],
+    [7, 9], [8, 10],
+    [9, 10]
+  ],
+  '4-4-1-1': [
+    [0, 1], [0, 2], [0, 3], [0, 4],
+    [1, 2], [2, 3], [3, 4],
+    [1, 5], [2, 6], [3, 7], [4, 8],
+    [5, 6], [6, 7], [7, 8],
+    [6, 9], [7, 9],
+    [9, 10], [5, 10], [8, 10]
   ],
   '4-3-3': [
     [0, 1], [0, 2], [0, 3], [0, 4],
@@ -579,18 +662,27 @@ function renderTeams() {
 // team.png is drawn in "cover" mode (centered), so the pitch band between the
 // outer lines is computed from the image's natural dimensions.
 // On narrow screens the image is wider than the viewport, so the lineup fits the visible area.
+// On wide screens (16:9) limit horizontal spread to ~4:3 + 3 card widths per side so cards don't stretch too far.
 function squadPitchRect() {
   const box = document.getElementById('squad-container');
   const vw = box && box.clientHeight ? box.clientWidth : window.innerWidth;
   const vh = box && box.clientHeight ? box.clientHeight : window.innerHeight;
   const scale = Math.max(vw / SQUAD_BG.width, vh / SQUAD_BG.height);
   const drawW = SQUAD_BG.width * scale;
-  const width = Math.min(drawW, vw);
+  const pitchBandHeight = (SQUAD_BG.bottom - SQUAD_BG.top) * scale;
+  // Base 4:3 width at current pitch band height
+  const baseWidth43 = pitchBandHeight * (4 / 3);
+  // Use the same card scale as rendering (based on pitch band height)
+  const cardScale = Math.min(SQUAD_CARD_SCALE, (pitchBandHeight * SQUAD_CARD_FIT) / 353);
+  const cardWidth = SQUAD_CARD_W * cardScale;
+  // Add 3 card widths on each side (more horizontal spread)
+  const maxWidth43 = baseWidth43 + 6 * cardWidth;
+  const width = Math.min(drawW, vw, maxWidth43);
   return {
     left: (vw - width) / 2,
     top: (vh - SQUAD_BG.height * scale) / 2 + SQUAD_BG.top * scale,
     width: width,
-    height: (SQUAD_BG.bottom - SQUAD_BG.top) * scale
+    height: pitchBandHeight
   };
 }
 
@@ -707,6 +799,9 @@ function renderSquad() {
     x: (slot.x / 100) * (rect ? rect.width : 0),
     y: rect ? Math.max(minCenter, Math.min(maxCenter, (slot.y / 100) * rect.height)) : 0
   }));
+
+  // raise whole rows so cards never overlap (SQD-01)
+  squadResolveOverlaps(centers, rect, squadCardScale(rect), minCenter);
 
   // chemistry lines drawn under the cards (SQD-13)
   if (rect) {
