@@ -1,5 +1,3 @@
-// cards.js: shared card rendering (packs + club)
-
 const versionColors = {
   "Futties": "#d859d4ff",
   "Gold": "#FFD700",
@@ -50,7 +48,6 @@ function buildCardStats(player) {
   return stats;
 }
 
-// renderCard(player, { isNew }) -> card DOM element
 function renderCard(player, options) {
   const opts = options || {};
   const card = document.createElement('div');

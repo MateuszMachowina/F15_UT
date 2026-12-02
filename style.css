@@ -1061,14 +1061,16 @@ body {
   height: 100vh;
   z-index: 1200;
   background: rgba(0, 0, 0, 0.65);
-  padding: 24px 12px 90px;
+  padding: 0 12px 90px;
   box-sizing: border-box;
+  --picker-scale: 1;
 }
 
 #squad-picker.open {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  padding-top: calc(40px * var(--picker-scale));
 }
 
 /* picker scales with viewport width: 760px up to 1920, ~1140px at 2560 */
@@ -1079,7 +1081,7 @@ body {
   gap: calc(10px * var(--picker-scale));
   width: clamp(760px, calc(59.375vw - 380px), 1140px);
   max-width: 100%;
-  max-height: 100%;
+  max-height: calc(90vh - 40px * var(--picker-scale));
   padding: calc(12px * var(--picker-scale));
   background: rgba(16, 20, 26, 0.98);
   border: 1px solid rgba(255, 215, 0, 0.35);
@@ -1174,15 +1176,64 @@ body {
   cursor: pointer;
 }
 
-#picker-fit-level {
-  width: 100px;
-  height: 6px;
-  cursor: pointer;
-  accent-color: #ffd700;
-  touch-action: none;
+.picker-fit-options {
+  display: flex;
+  gap: calc(12px * var(--picker-scale));
 }
 
-#picker-fit-value { color: #fff; font-weight: bold; }
+.picker-fit-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3px * var(--picker-scale));
+  cursor: pointer;
+}
+
+.picker-fit-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.picker-fit-dot {
+  width: calc(16px * var(--picker-scale));
+  height: calc(16px * var(--picker-scale));
+  border: 2px solid #b8c0cc;
+  border-radius: 50%;
+  background: transparent;
+  transition: all 0.15s ease;
+}
+
+.picker-fit-text {
+  font-size: calc(10px * var(--picker-scale));
+  color: #b8c0cc;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.picker-fit-option input[type="radio"]:checked + .picker-fit-dot {
+  background: #ffd700;
+  border-color: #ffd700;
+  box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.3);
+}
+
+.picker-fit-option input[type="radio"]:checked + .picker-fit-dot + .picker-fit-text {
+  color: #fff;
+  font-weight: bold;
+}
+
+.picker-fit-option:hover .picker-fit-dot {
+  border-color: #ffd700;
+}
+
+.picker-fit-option:hover .picker-fit-text {
+  color: #ffd700;
+}
+
+.picker-fit-option:has(input:focus-visible) .picker-fit-dot {
+  outline: 2px solid #ffd700;
+  outline-offset: 2px;
+}
 
 #picker-clear {
   padding: calc(6px * var(--picker-scale)) calc(10px * var(--picker-scale));

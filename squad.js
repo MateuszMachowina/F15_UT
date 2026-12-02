@@ -1,6 +1,3 @@
-// squad.js: squad screen (SQD-01, SQD-02, SQD-06)
-// Multiple squads, each with its own formation and lineup; clicking a slot opens the player picker.
-
 const SQUAD_DEFAULT_FORMATION = (typeof Save !== 'undefined' && Save.DEFAULT_FORMATION) || '4-3-3';
 const PICKER_PAGE = 60;
 
@@ -15,9 +12,6 @@ function squadCardScale(rect) {
   return Math.min(SQUAD_CARD_SCALE, (rect.height * SQUAD_CARD_FIT) / 353);
 }
 
-// SQD-01: keep cards from overlapping. Cards are grouped into rows (levels) by
-// their vertical position; if a row overlaps the row(s) below it, the whole row
-// is raised so the vertical gap between cards is at least 10% of the card height.
 const SQUAD_CARD_W = 243;
 const SQUAD_CARD_H = 353;
 const SQUAD_ROW_GAP = 0.10;
@@ -26,7 +20,6 @@ function squadResolveOverlaps(centers, rect, scale, minCenter) {
   const cardW = SQUAD_CARD_W * scale;
   const cardH = SQUAD_CARD_H * scale;
   const gap = cardH * SQUAD_ROW_GAP;
-  // group slots into rows (top to bottom) by vertical proximity
   const order = centers.map((c, i) => i).sort((a, b) => centers[a].y - centers[b].y);
   const rows = [];
   order.forEach(i => {
@@ -34,7 +27,6 @@ function squadResolveOverlaps(centers, rect, scale, minCenter) {
     if (row && Math.abs(centers[i].y - centers[row[0]].y) < cardH * 0.5) row.push(i);
     else rows.push([i]);
   });
-  // bottom-up: raise an upper row until it clears every row below it
   for (let r = rows.length - 2; r >= 0; r--) {
     const upper = rows[r];
     let raise = 0;
@@ -64,7 +56,6 @@ function squadNavShift(rect) {
   const half = (353 * squadCardScale(rect)) / 2;
   const bottom = rect.top + rect.height + half;
   const shift = Math.max(0, (bottom - navTop) - SQUAD_NAV_OVERLAP);
-  // do not push the top line off-screen
   return Math.min(shift, Math.max(0, rect.top - 8));
 }
 
@@ -151,7 +142,6 @@ const FORMATIONS = {
   ]
 };
 
-// Formation picker button order (SQD-01).
 const FORMATION_ORDER = ['4-4-2', '4-2-4', '4-2-2-2', '4-1-2-1-2', '4-3-2-1', '4-3-3', '4-4-1-1', '4-5-1', '5-4-1', '5-3-2', '3-5-2', '3-4-1-2'];
 
 // Formations hidden from the picker — definitions remain in FORMATIONS/FORMATION_LINKS (SQD-01).
@@ -179,8 +169,6 @@ const SLOT_COMPAT = {
   CF: ['ST', 'CAM', 'RF', 'LF'],
   ST: ['CF']
 };
-
-// ---------- chemistry links (SQD-13) ----------
 
 // Link value between two cards (as in FIFA 14-18):
 //   3 = same club and same nation (hyper)
@@ -346,7 +334,6 @@ function squadSlots(formation) {
   }));
 }
 
-// An unknown formation in the save must not desync the summary from the pitch.
 function squadFormation(squad) {
   if (!squad) return SQUAD_DEFAULT_FORMATION;
   return FORMATIONS[squad.formation] ? squad.formation : SQUAD_DEFAULT_FORMATION;
@@ -397,7 +384,6 @@ function squadLinkAchievement(green, yellow, red) {
   return Math.max(0, Math.min(1, 0.7 + 0.2 * Math.min(green, 3) - 0.10 * red));
 }
 
-// Rating = average RAT of filled slots.
 function squadStats(squad) {
   if (!squad) return { rating: 0, chemistry: 0, filled: 0, alt: 0, bad: 0 };
   const slots = squadSlots(squadFormation(squad));
@@ -427,8 +413,6 @@ function squadStats(squad) {
     bad
   };
 }
-
-/* ---------- init ---------- */
 
 function squadInit() {
   const wrap = document.getElementById('squad-formations');
@@ -469,15 +453,17 @@ function squadInit() {
     });
   }
 
-  const fitLevel = document.getElementById('picker-fit-level');
-  const fitValue = document.getElementById('picker-fit-value');
-  if (fitLevel) {
-    fitLevel.addEventListener('input', () => {
-      const v = parseInt(fitLevel.value, 10) || 1;
-      pickerState.fitLevel = v;
-      if (fitValue) fitValue.textContent = pickerFitLabels[v - 1] || '';
-      pickerState.shown = PICKER_PAGE;
-      renderPicker();
+  const fitLevel = document.getElementsByName('picker-fit-level');
+  if (fitLevel.length) {
+    fitLevel.forEach(radio => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          const v = parseInt(radio.value, 10) || 1;
+          pickerState.fitLevel = v;
+          pickerState.shown = PICKER_PAGE;
+          renderPicker();
+        }
+      });
     });
   }
 
@@ -538,8 +524,6 @@ function squadInit() {
   renderTeams();
   renderSquad();
 }
-
-/* ---------- teams ---------- */
 
 function ensureTeam() {
   if (Save.getSquads().length) return;
@@ -657,8 +641,6 @@ function renderTeams() {
   Save.getSquads().forEach(squad => list.appendChild(teamRow(squad, squad.id === activeId)));
 }
 
-/* ---------- pitch ---------- */
-
 // team.png is drawn in "cover" mode (centered), so the pitch band between the
 // outer lines is computed from the image's natural dimensions.
 // On narrow screens the image is wider than the viewport, so the lineup fits the visible area.
@@ -670,12 +652,9 @@ function squadPitchRect() {
   const scale = Math.max(vw / SQUAD_BG.width, vh / SQUAD_BG.height);
   const drawW = SQUAD_BG.width * scale;
   const pitchBandHeight = (SQUAD_BG.bottom - SQUAD_BG.top) * scale;
-  // Base 4:3 width at current pitch band height
   const baseWidth43 = pitchBandHeight * (4 / 3);
-  // Use the same card scale as rendering (based on pitch band height)
   const cardScale = Math.min(SQUAD_CARD_SCALE, (pitchBandHeight * SQUAD_CARD_FIT) / 353);
   const cardWidth = SQUAD_CARD_W * cardScale;
-  // Add 3 card widths on each side (more horizontal spread)
   const maxWidth43 = baseWidth43 + 6 * cardWidth;
   const width = Math.min(drawW, vw, maxWidth43);
   return {
@@ -700,7 +679,6 @@ function squadLayout() {
   pitch.style.height = rect.height + 'px';
   pitch.style.setProperty('--squad-card-scale', squadCardScale(rect));
 
-  // the team.png background must shift together with the pitch band
   const container = document.getElementById('squad-container');
   if (container) {
     const bgScale = rect.height / (SQUAD_BG.bottom - SQUAD_BG.top);
@@ -715,11 +693,8 @@ function squadLayout() {
 // Color depends on squadLinkValue: 0 = red, 1 = dirty yellow, 2/3 = light green.
 function squadLinksSvg(formation, squad, centers, rect) {
   const NS = 'http://www.w3.org/2000/svg';
-  // half the card height - line endpoints are shifted to the card's bottom edge
   const scale = squadCardScale(rect);
   const half = (353 * scale) / 2;
-  // also raise the line endpoint by half the stats font height
-  // (stats: 19px in CSS) in squad scale - above the card's bottom edge
   const raise = (19 * scale) / 2;
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'squad-links');
@@ -738,8 +713,6 @@ function squadLinksSvg(formation, squad, centers, rect) {
     const p2 = centers[b];
     if (!p1 || !p2) return;
 
-    // the line targets the card's bottom edge, not its center
-    // (raised by half the stats font height, but 1 px lower)
     const line = document.createElementNS(NS, 'line');
     line.setAttribute('x1', p1.x.toFixed(1));
     line.setAttribute('y1', (p1.y + half - raise + 1).toFixed(1));
@@ -756,7 +729,6 @@ function renderSquad() {
   const pitch = document.getElementById('squad-pitch');
   if (!pitch) return;
 
-  // pitch on the drawn lines; when the view is hidden, the CSS percentage remains
   const rect = squadLayout();
 
   const squad = Save.getActiveSquad();
@@ -786,15 +758,11 @@ function renderSquad() {
   }
 
   const slots = squadSlots(formation);
-  // slot y is a percentage of the pitch band; the card center lands at that height.
-  // The top line keeps a margin (the card does not go under the top bar),
-  // the bottom is not clipped - the GK card center sits exactly on the bottom line.
   const half = (353 * squadCardScale(rect)) / 2;
   const margin = 4;
   const minCenter = half + margin;
   const maxCenter = rect ? rect.height : 0;
 
-  // slot centers in pitch pixels - shared by cards and chemistry lines
   const centers = slots.map(slot => ({
     x: (slot.x / 100) * (rect ? rect.width : 0),
     y: rect ? Math.max(minCenter, Math.min(maxCenter, (slot.y / 100) * rect.height)) : 0
@@ -871,8 +839,6 @@ function openSquad() {
     renderSquad();
   });
 }
-
-/* ---------- player picker ---------- */
 
 const PICKER_FILTER_DIMS = [
   { id: 'picker-position', filter: 'position', field: 'POS', label: 'Any position' },
@@ -974,7 +940,6 @@ function pickerFillSelect(dim, filters) {
 
   let sorted = [...values].sort((a, b) => display(a).localeCompare(display(b), 'pl'));
 
-  // The slot's primary position is always first in the list (e.g. LW, then LM and RW).
   if (dim.filter === 'position' && allowed && allowed.length) {
     const main = allowed[0];
     const at = sorted.indexOf(main);
@@ -1004,11 +969,11 @@ function pickerFillSelect(dim, filters) {
 function pickerApplyState() {
   const search = document.getElementById('picker-search');
   if (search) search.value = pickerState.query;
-  const fitLevel = document.getElementById('picker-fit-level');
-  const fitValue = document.getElementById('picker-fit-value');
-  if (fitLevel) {
-    fitLevel.value = pickerState.fitLevel;
-    if (fitValue) fitValue.textContent = pickerFitLabels[pickerState.fitLevel - 1] || '';
+  const fitLevel = document.getElementsByName('picker-fit-level');
+  if (fitLevel.length) {
+    fitLevel.forEach(radio => {
+      radio.checked = parseInt(radio.value, 10) === pickerState.fitLevel;
+    });
   }
 }
 

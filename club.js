@@ -1,5 +1,3 @@
-// club.js: club screen (CLB-02..06) and quick selling (ECO-02, ECO-03)
-
 const CLUB_PAGE_SIZE = 60;
 
 const LEAGUE_NAMES = {
