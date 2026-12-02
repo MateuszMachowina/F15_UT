@@ -1160,7 +1160,25 @@ function pickerTile(entry, slot, squad) {
   }
 
   tile.addEventListener('click', () => {
-    Save.assignSlotMoving(squad.id, pickerState.index, entry.cardId);
+    const targetCardId = squad.slots[pickerState.index];
+    const isTargetOccupied = !!targetCardId;
+    const isSelectedInSquad = entry.inSquad;
+
+    if (isTargetOccupied && isSelectedInSquad && targetCardId !== entry.cardId) {
+      let oldIndex = -1;
+      for (let i = 0; i < 11; i++) {
+        if (i !== pickerState.index && squad.slots[i] === entry.cardId) {
+          oldIndex = i;
+          break;
+        }
+      }
+      if (oldIndex !== -1) {
+        Save.assignSlot(squad.id, oldIndex, targetCardId);
+        Save.assignSlot(squad.id, pickerState.index, entry.cardId);
+      }
+    } else {
+      Save.assignSlotMoving(squad.id, pickerState.index, entry.cardId);
+    }
     closePicker();
     renderTeams();
     renderSquad();
