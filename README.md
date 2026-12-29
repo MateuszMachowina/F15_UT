@@ -65,6 +65,21 @@ Card data was prepared with `csv_to_json.py`, `images_checker.py`, `webp_to_png.
 
 ---
 
+## 🎮 Screenshots
+
+- **No. 1** text
+![Screenshot](screenshots/screenshot1.png)
+
+- **No. 2** text
+![Screenshot](screenshots/screenshot2.png)
+
+- **No. 3** text
+![Screenshot](screenshots/screenshot3.png)
+
+- **No. 4** text
+![Screenshot](screenshots/screenshot4.png)
+
+
 ## ⚖️ Legal Notice
 
 All graphics, logos and data are the property of **EA Sports**. This project is **non-commercial** and created **for fun and personal enjoyment only**.
