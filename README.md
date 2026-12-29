@@ -79,6 +79,8 @@ Card data was prepared with `csv_to_json.py`, `images_checker.py`, `webp_to_png.
 - **No. 4** text
 ![Screenshot](screenshots/screenshot4.png)
 
+- **No. 5** text
+![Screenshot](screenshots/screenshot5.png)
 
 ## ⚖️ Legal Notice
 
