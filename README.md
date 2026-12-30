@@ -67,19 +67,19 @@ Card data was prepared with `csv_to_json.py`, `images_checker.py`, `webp_to_png.
 
 ## 🎮 Screenshots
 
-- **No. 1** text
+- **Open Packs!** 
 ![Screenshot](screenshots/screenshot1.png)
 
-- **No. 2** text
+- **Get your drop!** 
 ![Screenshot](screenshots/screenshot2.png)
 
-- **No. 3** text
+- **Manage your inventory!**
 ![Screenshot](screenshots/screenshot3.png)
 
-- **No. 4** text
+- **Create teams!** 
 ![Screenshot](screenshots/screenshot4.png)
 
-- **No. 5** text
+- **Modify them!** 
 ![Screenshot](screenshots/screenshot5.png)
 
 ## ⚖️ Legal Notice
